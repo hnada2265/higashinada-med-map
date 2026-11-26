@@ -156,6 +156,11 @@ let didFitBounds = false; // 初回読み込み時に全ピンが収まるよう
 function statusOf(r) { return STATUS[r[6]] ? r[6] : "未回答"; }
 
 // 検索用の正規化（全角/半角・大文字小文字・空白・中黒のゆれを吸収）
+// シート（＝誰でも送れるフォームの回答）の文字は、HTMLとしてでなく文字として出す（2026-11-27）
+function esc(v) {
+  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 function normJS(s) { return String(s || "").normalize("NFKC").toLowerCase().replace(/[\s・･]/g, ""); }
 // 機関名(0)・種別(1)・診療科(8) を横断して部分一致
 function matchesSearch(r) {
@@ -184,7 +189,9 @@ function render() {
   });
 
   rows.forEach(r => {
-    const [name, type, addr, lat, lng, tel, , updated, depts] = r;
+    const [name, type, addr, lat, lng, tel, , updated, depts] = r.map(esc);
+    const deptsRaw = String(r[8] || "");
+    const deptsShort = esc(deptsRaw.length > 16 ? deptsRaw.slice(0, 16) + "…" : deptsRaw);
     if (typeFilter !== "すべて" && type !== typeFilter) return;
     if (!matchesSearch(r)) return;
     const st = statusOf(r);
@@ -221,7 +228,7 @@ function render() {
       const item = document.createElement("div");
       item.className = "item";
       item.innerHTML = `<div class="name"><span class="dot" style="background:${STATUS[st].hex}"></span>${type === "救護所" ? "◎ " : ""}${name}</div>
-        <div class="meta">${type}${depts ? "・" + (depts.length > 16 ? depts.slice(0, 16) + "…" : depts) : ""} ｜ ${st} ｜ 更新: ${updated || "報告なし"}</div>`;
+        <div class="meta">${type}${depts ? "・" + deptsShort : ""} ｜ ${st} ｜ 更新: ${updated || "報告なし"}</div>`;
       item.onclick = () => { map.setView([plat, plng], 16); mk.openPopup(); };
       list.appendChild(item);
     }
