@@ -55,7 +55,7 @@
       .finally(function () { btn.disabled = false; btn.textContent = label; });
   }
 
-  function done(kind, n, k) {
+  function done(kind, n, k, warn) {
     var stamp = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
     var b = $('banner'); b.textContent = '';
     var t = document.createElement('b');
@@ -70,7 +70,9 @@
       p.textContent = '報告のお願いメール（' + (k === 'honban' ? '本番' : '訓練') + '）を ' + n + ' 宛先へ送信しました。LINE（オープンチャット・理事会LINE）への掲示は別途お願いします。';
       $('s2').className = 'step donestep'; $('f1').className = 'fin'; $('f2').className = 'fin';
     }
-    b.appendChild(t); b.appendChild(w); b.appendChild(p); b.hidden = false;
+    b.appendChild(t); b.appendChild(w); b.appendChild(p);
+    if (warn) { var q = document.createElement('div'); q.className = 'warn'; q.textContent = '⚠️ ' + warn; b.appendChild(q); }
+    b.hidden = false;
     b.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -96,7 +98,7 @@
     post({ action: 'send', pin: pin, kind: k, sender: $('sender').value, note: $('note').value,
       confirm: $('confirm').checked ? '1' : '' }, $('btn2'))
       .then(function (r) {
-        if (r.ok && r.done === 'send') { $('confirm').checked = false; done('send', r.n, r.kind); }
+        if (r.ok && r.done === 'send') { $('confirm').checked = false; done('send', r.n, r.kind, r.warn); }
         else fail(r, 'send');
       })
       .catch(function () { show($('err2'), netErr); });
